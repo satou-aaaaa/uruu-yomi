@@ -48,7 +48,7 @@ const SRC_RE = /^https:\/\/eco\.mtk\.nao\.ac\.jp\/koyomi\/wiki\/(A5B0A5ECA5B4A5E
           if (P.grp !== RULE(yearOf(P.ans))) why.push("2段目の決め手が決まりとちがう");
           if (k.lv >= 1 && want && !ys.some((y) => y % 100 === 0 && !isLeap(y))) why.push("ふつう・むずかしいのに、100で割り切れる平年（まぎらわしい相手）が無い");
         } else {
-          const y = Number((/(\d{3,4})年/.exec(P.q) || [])[1]), dir = /前/.test(P.q) ? -1 : 1; let x = y + dir; while (!isLeap(x)) x += dir;
+          const y = Number((/(\d{3,4})年/.exec(P.q) || [])[1]), dir = /前/.test(P.q) ? -1 : 1; let x = y + dir; while (Number.isInteger(y) && !isLeap(x)) x += dir; // 年が読めないときは回さない（NaN で止まらない。CodeRabbit uruu-yomi #1）
           if (!Number.isInteger(y) || P.ans !== `${x}年`) why.push("次・前のうるう年が決まりとちがう");
           if (P.grp) why.push("次・前の問題に2段目がある");
         }
@@ -127,7 +127,7 @@ check("好きなだけ遊べる：チケット・回数の上限・🔒で開く
 check("README の URL のすぐ後ろに全角の字を続けない（Link check が URL の一部と読む）", !/https?:\/\/[\x21-\x7e]*[^\x00-\x7f]/.test(readme.replace(/\]\(https?:\/\/[^)\s]+\)/g, "").replace(/<https?:\/\/[^>\s]+>/g, "")));
 { const sw = readFileSync(path.join(root, "sw.js"), "utf8"), mf = JSON.parse(readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
   const shell = JSON.parse(sw.match(/SHELL = (\[[^\]]+\])/)[1]);
-  check("PWA：sw.js は画面のファイルを全部保存し（引き継ぎの transfer.js・深さの depth.js も）、取り直して保存し、外へ何も送らない", ["./index.html", "./data.js", "./transfer.js", "./depth.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"].every((f) => shell.includes(f)) && /cache: "reload"/.test(sw) && !/https?:\/\//.test(sw.replace(/^\/\/.*$/gm, "")));
+  check("PWA：sw.js は画面のファイルを全部保存し（引き継ぎの transfer.js・transfer-qr.js・深さの depth.js も）、取り直して保存し、外へ何も送らない", ["./index.html", "./data.js", "./transfer.js", "./transfer-qr.js", "./depth.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"].every((f) => shell.includes(f)) && /cache: "reload"/.test(sw) && !/https?:\/\//.test(sw.replace(/^\/\/.*$/gm, "")));
   { const st = await checkSwStall(sw); check("PWA：通信が止まっても4秒ほどで保存した画面に切り替わり、少しずつ届く受信は待ち、何も無ければ60秒で返す（shared-workflows template/qa/sw-check.mjs）", st.ok, JSON.stringify(st)); }
   check("PWA：manifest にアイコン2つと名前がある", mf.name === "うるう年よみ" && mf.icons.length >= 2 && mf.start_url === "./"); }
 
