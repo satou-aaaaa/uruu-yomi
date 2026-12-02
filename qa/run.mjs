@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { checkTransfer } from "./transfer-check.mjs";
 import { checkSwStall } from "./sw-check.mjs";
 import { checkDepth } from "./depth-check.mjs";
@@ -19,6 +20,7 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PINS = "e2:3:1931.2020.2040,e3:0:2074.2068.2069,heikin:0:1.0.2,n1:2:2184.2100.2283.2366,gen3:1:0.3.1,ru:2:0.1.3,h2:0:2400.1808.1700.2204,h5:0:1812.1800.1804.1808;e2:3:2024.1954.1952,e3:2:1968.1971.1967,start:1:1.0.2,taiyo:0:1.3.0,h5:2:2300.2304.2301.2312,jul4:2:0.3.2,h6:1:1602.1604.1601.1600,chokurei:2:3.2.0;e1:3:2092.2009.1909,tsuki:1:1.2,n2:1:1902.2000.2300.2133,n3:1:2272.2284.2300.2376,ru:2:3.2.1,h1:1:2000.2100.2200.1900,h3:0:1600.2108.1650.1996,h4:2:1654.1608.1900.1690"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方・年の範囲は足すだけでも変わる）
+const PINQ = "638f64637c0033ec"; // 過去の日の問題文・選び肢の並び・答え・2段目の印（sha256 の頭16字）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // うるう年の決まり（ゲームとは別に書いた表。data.js の答えがこれと合うかを見る）
 // 出典：国立天文台 暦Wiki「グレゴリオ暦」（2026-12-01 に読んだ）。4で割り切れる年はうるう年、そのうち100で割り切れる年は平年、そのうち400で割り切れる年はうるう年
@@ -98,6 +100,10 @@ const SRC_RE = /^https:\/\/eco\.mtk\.nao\.ac\.jp\/koyomi\/wiki\/(A5B0A5ECA5B4A5E
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-12-02 に作ったもの）
   const snap = ["2026-12-02", "2026-12-03", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
   check("過去の日（2026-12-02・12-03・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方・年の範囲を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  // 表に出る問題文・選び肢の並び・答え・2段目も見る（言い回しだけを直しても印が変わらないため。CodeRabbit uruu-yomi #1・zassetsu-yomi #1）
+  const shown = ["2026-12-02", "2026-12-03", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return [P.q, P.opts.join("/"), P.ans, P.grp || ""].join("|"); }).join("\n")).join("\n");
+  const pinq = createHash("sha256").update(shown).digest("hex").slice(0, 16);
+  check("過去の日の5問と上級3問の問題文・選び肢の並び・答え・2段目が作ったときのまま", pinq === PINQ, pinq);
 }
 
 // ---- 2. ファイルの中身 ----
