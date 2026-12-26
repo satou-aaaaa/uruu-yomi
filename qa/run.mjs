@@ -99,6 +99,13 @@ const SRC_RE = /^https:\/\/eco\.mtk\.nao\.ac\.jp\/koyomi\/wiki\/(A5B0A5ECA5B4A5E
   check("2か月のうちに29種類が全部出る・前の日と同じ組の日が少ない", cover.size === 29 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-12-02 に作ったもの）
   const snap = ["2026-12-02", "2026-12-03", "2026-12-23"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  // 言葉で当たらない：2026-12-28 の日から、「すべて」を含む選び肢は、正解だけにならない（まちがいにも入る）。過去の日の問題は変えない
+  {
+    let all = 0, wrongWith = 0, old = 0;
+    for (let i = 0; i < 40; i++) { const P = G.make(`jul4|2026-12-28:x${i}`); all++; if (P.opts.some((o) => o.includes("すべて") && o !== P.ans)) wrongWith++; }
+    for (let i = 0; i < 10; i++) { const P = G.make(`jul4|2026-12-23:x${i}`); if (P.opts.some((o) => o.includes("すべて") && o !== P.ans)) old++; }
+    check("言葉で当たらない：2026-12-28 の日から、ユリウス暦の問いのまちがいの選び肢にも「すべて」が入る（過去の日は変えない）", wrongWith >= all * 0.6 && old === 0, `${wrongWith}/${all}・過去の日 ${old}`);
+  }
   check("過去の日（2026-12-02・12-03・2026-12-23）の5問と上級3問が作ったときのまま（種類・言い方・年の範囲を足す・並べ替える・消すと変わる）", snap === PINS, snap);
   // 上級が前の日の上級と同じ種類にならない（2026-12-24 から hardPick で回して選ぶ。それまでの日は作ったときのまま。2026-12-22 に上級の4〜6割が前の日と同じ種類だったのを直した。shared-workflows incidents/2026-12-22-hard-kinds-repeat.md）
   {
