@@ -47,6 +47,9 @@
   // part:pickN:begin（shared-workflows の template/parts/data/pickN.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
   function pickN(R, a, n) { return shuffle(R, a).slice(0, n); }
   // part:pickN:end
+  // part:freshTag:begin（shared-workflows の template/parts/data/freshTag.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function freshTag(tag, from) { const m = /\|(\d{4}-\d\d-\d\d):/.exec(String(tag || "")); return !m || m[1] >= from; }
+  // part:freshTag:end
   const MEDIA = { erabu: "年をえらぶ", tsugi: "次・前のうるう年", kimari: "こよみの決まり" };
   const Y = (y) => `${y}年`;
 
@@ -89,13 +92,15 @@
   const A = (id, lv, col, src, name, look, key, why, make) => ({ id, lv, a: 0, ans: "", grp: col === "erabu" ? "year" : null, col, name, look, key, why, src: src, make });
 
   // 決まりの問題。ans：答え、ws：まちがいの選び肢の候補（やさしいは2つ、ほかは3つ使う）、sit：問いの言い方
-  function fact(col, sit, ans, ws) {
+  // cue：2026-12-28 以降の日と練習だけ、まちがいの候補に足す（「すべて」を含む選び肢が正解だけにならないように。過去の日の問題は変えない）
+  let CUE = false;
+  function fact(col, sit, ans, ws0, cue = []) {
     return (R, lv) => {
-      const si = ri(R, 0, sit.length - 1), ds = pickN(R, ws, lv === 0 ? 2 : 3);
+      const ws = CUE ? ws0.concat(cue) : ws0, si = ri(R, 0, sit.length - 1), ds = pickN(R, ws, lv === 0 ? 2 : 3);
       return { type: "fact", media: MEDIA[col], q: sit[si], opts: shuffle(R, [ans, ...ds]), ans, grp: null, rev: false, v: `${si}:${ds.map((d) => ws.indexOf(d)).join(".")}` };
     };
   }
-  const F = (id, lv, src, name, look, key, why, sit, ans, ws) => ({ id, lv, a: -1, ans, grp: null, col: "kimari", name, look, key, why, src: [src], make: fact("kimari", sit, ans, ws) });
+  const F = (id, lv, src, name, look, key, why, sit, ans, ws, cue) => ({ id, lv, a: -1, ans, grp: null, col: "kimari", name, look, key, why, src: [src], make: fact("kimari", sit, ans, ws, cue) });
 
   const KEY4 = "4で割り切れる年はうるう年。100で割り切れる年は平年、400で割り切れる年はうるう年です。";
   const KINDS = [
@@ -190,7 +195,7 @@
     F("jul4", 2, "jul", "ユリウス暦は4で割り切れる年がすべてうるう年", "100で割り切れる年の扱いがちがいます。", "ユリウス暦は4で割り切れる年がすべてうるう年。グレゴリオ暦は100・400の決まりを足しました。",
       "暦Wiki「ユリウス暦」では、紀元8年以降は4で割り切れる年をうるう年としています。100で割り切れる年をのぞく決まりはありません。",
       ["ユリウス暦のうるう年の決まりは？", "ユリウス暦。うるう年はどう決める？", "ユリウス暦では、どの年がうるう年？"], "4で割り切れる年はすべてうるう年",
-      ["100で割り切れる年は平年", "400で割り切れる年だけうるう年", "うるう年は無い", "3年に1回うるう年"]),
+      ["100で割り切れる年は平年", "400で割り切れる年だけうるう年", "うるう年は無い", "3年に1回うるう年"], ["4で割り切れる年はすべて平年", "3で割り切れる年はすべてうるう年", "400で割り切れる年はすべて平年"]),
   ];
   const BY = Object.fromEntries(KINDS.map((k) => [k.id, k]));
   const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
@@ -206,6 +211,7 @@
   function make(tag) {
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
+    CUE = freshTag(tag, "2026-12-28");
     const p = k.make(rng(seedOf(tag)), k.lv);
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: k.why, gwhy: p.grp ? GRP_WHY[p.grp] : "", src: k.src.map((s) => SRC[s]), ...p };
   }
